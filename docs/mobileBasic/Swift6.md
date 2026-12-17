@@ -102,7 +102,7 @@ nums.filter {
 nums.filter { $0 % 2 == 0 }
 ```
 
-### 逻辑处理
+### 条件、循环
 
 条件
 
@@ -187,7 +187,7 @@ for i in stride(from: 0, to: 10, by: 2) {
 
 还支持while、break、continue，这里就不展开了
 
-### 数组方法
+### 数组
 
 ```swift
 let nums = [1, 2, 3, 4, 5]
@@ -207,7 +207,7 @@ nums[0] = 99
 
 // ----------- 不修改原数组，返回结果
 // 常用操作
-arr.count                  // 5，元素个数
+arr.count                  // 5，数组长度
 arr.isEmpty                // false，是否为空
 arr.first                  // Optional(3)，第一个元素
 arr.last                   // Optional(5)，最后一个元素
@@ -233,7 +233,301 @@ let descending = [3, 1, 4, 2].sorted(by: >) // 递减
 arr[1..<3] // [2, 3]，范围切片
 ```
 
+### 枚举
 
+#### 枚举解包
+
+带关联值的枚举，需要解包获取内部包裹的值
+
+```swift
+enum Result {
+    case success(Data)
+    case failure(Error)
+}
+
+// switch case
+switch result {
+case .success(let data):
+    print(data)
+case .failure(let error):
+    print(error)
+}
+
+// if case
+if case .success(let data) = result {
+    print(data)
+}
+```
+
+#### Optional 解包
+
+Optional本质也是一个枚举，但是它的地位很特殊，可以表示 .none 没有， .some 有值
+
+常用来做返回值，所以提供了一系列语法糖简写Optional、简写解包
+
+```swift
+enum Optional<Wrapped> {
+    case none   // 就是 nil
+    case some(Wrapped)
+}
+
+// 1、简写
+var name: String? // xxx?表示可选，即 Optional<String> 类型的简写
+// Optional.none 就是 nill
+
+// 2、解包
+// 强制解包
+print(name!) // 强制解包，如果name是nil就会崩溃，所以需要非常明确不是nil时使用
+
+// if let 
+if let realname = name {
+  print(realname)
+} else {
+  // 这里是读不到 realname，只在上个作用域里有
+  print("realname is nil")
+}
+
+// guard let
+guard let realname = name else{
+  print("realname is nil")
+  return
+}
+print(realname)
+
+// 3、默认值
+let res = name ?? "默认用户名" // 如果name是nil就会有默认值
+
+// 4、可选链 ?.
+class Person {
+    var residence: Residence?
+}
+
+class Residence {
+    var numberOfRooms = 1
+}
+
+let john = Person()
+let rooms = john.residence?.numberOfRooms
+// rooms 是 Int?，因为 john.residence 可能是 nil
+```
+
+
+
+#### 遵循协议
+
+通过遵循协议（Protocol）
+
+* 有的类型本身就符合协议要求，标注下就可以获得相应能力
+* 有的类型需要额外实现属性
+* 有的不能协议
+
+**RawRepresentable** 
+
+获得枚举值与原始值相互转换的能力，以 `Int` 为例子
+
+```swift
+enum AppTab: Int {
+  case home = 0 // 指定起始
+  case orders
+  case me
+}
+
+// rawValue 获取原始值
+let tab = AppTab.home
+print(tab.rawValue) // 0
+
+// 通过 AppTab(rawValue:xxx) 创建 Optional<AppTab> 
+if let curTab = AppTab(rawValue:1) {
+  print(curTab) // orders  解包看到枚举值，枚举值支持打印成字符串
+}
+```
+
+**CaseIterable** 
+
+遵循 `CaseIterable` 自动生成 `allCases` ，就可以用 for in 遍历枚举项了
+
+```swift
+enum AppTab: CaseIterable {
+  case home 
+  case orders
+  case me
+  
+  // 为每个枚举值携带属性
+  var title: String {
+    switch self {
+    case .home: "首页"
+    case .orders: "订单"
+    case .me: "我的"
+    }
+  }
+  
+  var icon String {
+      switch self {
+      case .home: "film.stack"
+      case .orders: "magnifyingglass"
+      case .me: "heart"
+      }
+  }
+}
+
+for tab in AppTab.allCases {
+    print(tab)
+}
+// home orders me
+
+// SwiftUI 视图
+ForEach(AppTab.allCases) { tab in
+   // tab.title、tab.icon                     
+}
+```
+
+**Identifiable**
+
+遵循 `Identifiable`  还需手动实现 id 属性，且id值是唯一的。一般用于ForEach循环渲染视图时作为key
+
+可以遵循 `Int` 就能直接用 rawValue 作为 id
+
+```swift
+enum AppTab: Int, Identifiable {
+   case home 
+   case orders
+   case me
+   
+   // 变量后接 {} , 这是计算属性
+	 var id :Int { rawValue }
+}
+```
+
+**Hashable**
+
+遵循 `Hashable` 的类型可以计算哈希值，因此可以放入集合或字典
+
+对于没有关联值的枚举，Swift 自动合成 `Hashable`，可省略显式声明
+
+```swift
+enum AppTab: Int, Hashable{
+    case home = 0
+    case orders
+    case messages
+    case profile
+}
+
+let selectedTabs: Set<AppTab> = [.home, .profile]
+
+let tabTitles: [AppTab: String] = [
+    .home: "首页",
+    .orders: "订单",
+    .messages: "消息",
+    .profile: "我的"
+]
+```
+
+**Equatable**
+
+让类型支持 `==` 和 `!=`  ，`Hashable` 继承自 `Equatable`，遵循了`Hashable` 就一定遵循了`Equatable`
+
+```swift
+enum AppTab: Int, Codable {
+    case home = 0
+    case orders
+    case messages
+    case profile
+}
+
+let current = AppTab.orders
+let next = AppTab.orders
+
+if current == next {
+    print("相同 Tab")
+}
+```
+
+**Comparable**
+
+让类型支持  `<`、`>`、`<=`、`>=`，也能直接调用 `sorted()`排序
+
+Swift 对于没有关联值的枚举/ 关联值也遵循Comparable的，会自动合成 Comparable，可省略显式声明
+
+```swift
+enum Priority {
+    case low
+    case medium
+    case high
+}
+
+let priorities = [Priority.high, Priority.low, Priority.medium]
+let sorted = priorities.sorted() // [low, medium, high]
+```
+
+**Codable**
+
+是 `Encodable`  和  `Decodable`  的组合，常用于网络请求、本地存储
+
+```swift
+
+```
+
+**Sendable**
+
+支持并发安全传递
+
+包含简单值的枚举，比如 `Int` 原始值枚举，通常可以直接遵循 `Sendable`
+
+```swift
+enum AppTab: Int, Sendable {
+    case home = 0
+    case orders
+    case messages
+    case profile
+}
+
+Task {
+    let tab: AppTab = .orders
+    await MainActor.run {
+        print("切换到：\(tab)")
+    }
+}
+```
+
+**Error**
+
+遵循 `Error` 后，枚举可以作为 `throw` 抛出的错误
+
+```swift
+enum NetworkError: Error {
+    case timeout
+    case noConnection
+    case invalidURL
+}
+
+func fetch() throws {
+    throw NetworkError.noConnection
+}
+
+do {
+    try fetch()
+} catch let error as NetworkError {
+    switch error {
+    case .timeout:
+        print("请求超时")
+    case .noConnection:
+        print("没有网络")
+    case .invalidURL:
+        print("URL 无效")
+    }
+}
+```
+
+
+
+```
+enum AppTab: Int, CaseIterable, Identifiable, Hashable, Sendable {
+		case home
+    case search
+    case profile
+    
+}
+```
 
 ### 错误处理
 
@@ -689,13 +983,11 @@ Task {
 }
 ```
 
-
-
 ## Swift UI 
 
-### View
+### 自定义组件
 
-视图
+View 视图 
 
 ```swift
 // 组件需实现 View 协议
@@ -711,7 +1003,92 @@ struct ContentView: View {
 }
 ```
 
-body中描绘UI，下面是条件、循环的写法
+也可以通过函数返回View
+
+```swift
+// 如果返回多个View，需要使用@ViewBuilder修饰
+func makeCard(title: String, subtitle: String) -> some View {
+    VStack(alignment: .leading) {
+        Text(title).font(.headline)
+        Text(subtitle).font(.subheadline)
+    }
+    .padding()
+    .background(.gray.opacity(0.2))
+    .cornerRadius(10)
+}
+
+// 使用
+var body: some View {
+    makeCard(title: "标题", subtitle: "副标题")
+}
+```
+
+#### 视图属性
+
+数据处理使用主流的 `@State`、`@Binding`、`@Observable`、`@Bindable` 和`@Environment`
+
+```swift
+// @Observable + Class
+// Class是引用类型任何位置都是修改同一份数据，@Observable让修改对象属性修改出发视图更新
+@Observable
+final class AppState {
+    var name: String
+}
+
+struct MyView: View {
+    // ================ 属性 ================ 
+  	// 1、可变/不可变
+    let title: String // let是只读无法修改
+    var subtitle: String // var 可修改，但改了不会触发刷新
+  
+  	// 2、属性包装器参数（var修饰可变，改变触发视图刷新）
+  	// 2.1 
+  	@State var count: Int = 0  // 虽然语法上可传入数据源，但是不建议。一般用来持有视图自己的数据。注意：@State是监听变量变化，@Observable是监听对象内部多层属性的变化  
+  
+  	@Binding var isOn: Bool    // 接收外部传入Binding<xxx>，例如父级 @State isOn: Boole，传入$isOn。修改同步影响外部
+    
+  	// 2.2
+  	// 接收外部传入Observable实例。修改同步影响外部
+    @Bindable var model: Model 
+  	// 接收环境变量，外部通过.environment()注入Observable实例。如果要绑定页面需要用@Bindable再绑一层 
+  	// @Environment(AppState.self) @Bindable var appState 
+  	// 或者在 body 内 @Bindable var appState = appState 
+    @Environment(AppState.self) var appState 
+  
+  
+  	// 3.3 闭包，传入组件
+    @ViewBuilder var root: () -> View
+  
+  
+  	//================ 视图 ================ 
+    
+  	var body: some View {
+      	VStack {
+          // 双向绑定，需要 Binding<T> ，$是语法糖
+          // $count
+          Stepper("数量: \(count)", value: $count, in: 0...10)
+          // isOn本身就是Binding，无需$
+          Toggle("开关", isOn: isOn)
+          // @Bindable、@Environment 接收的数据，也需要$转下
+          // $model.xxx 、$appState.xxx
+        }
+    }
+  
+    
+}
+
+
+// struct的属性都可以从外部传入，如果有下面2种情况也可以不传
+// 1、可选属性：通过类型控制，例如 let title: String?
+// 2、默认属性：let title = "xxxx"
+MyView(title: 'xx', subtitle: 'xxx', isOn: true) {
+   Text("111")
+   Text("222")
+}
+.environment(AppState()) // 注入实例
+```
+
+#### 视图条件、循环
 
 ```swift
 struct DemoView: View {
@@ -800,63 +1177,7 @@ struct DemoView: View {
 }
 ```
 
-最常见的是前端通过 struct 来声明视图，其实也可以通过函数返回
-
-```swift
-// 如果返回多个View，需要使用@ViewBuilder修饰
-func makeCard(title: String, subtitle: String) -> some View {
-    VStack(alignment: .leading) {
-        Text(title).font(.headline)
-        Text(subtitle).font(.subheadline)
-    }
-    .padding()
-    .background(.gray.opacity(0.2))
-    .cornerRadius(10)
-}
-
-// 使用
-var body: some View {
-    makeCard(title: "标题", subtitle: "副标题")
-}
-```
-
-### 数据通讯
-
-数据处理使用主流的 `@State`、`@Binding`、`@Observable`、`@Bindable` 和`@Environment`
-
-```swift
-// @Observable + Class
-// Class是引用类型任何位置都是修改同一份数据，@Observable让修改对象属性修改出发视图更新
-@Observable
-final class AppState {
-    var name: String
-}
-
-struct MyView: View {
-    // ✅ let 外部传入，内部只读
-    let title: String
-    
-    // var 外部传入，内部可改但改了不会触发刷新
-    var subtitle: String
-    
-    // ✅ 属性包装器参数（外部传入，内部可读写，触发视图刷新）
-  	@State var count: Int = 0  // 虽然语法上可传入数据源，但是不建议。一般用来持有视图自己的数据，比如创建AppState实例，注意：@State是监听变量变化，@Observable是监听对象内部属性的变化
-    
-  	@Binding var isOn: Bool    // 接收外部传入Binding<xxx>，例如父级 @State isOn: Boole，传入$isOn。修改同步影响外部
-    
-    @Bindable var model: Model // 接收外部传入Observable实例。修改同步影响外部
-  
-    @Environment(AppState.self) var appState // 接收全局的环境变量，如果接收Observable实例，直接修改就能更新
-}
-
-
-// 默认变量，除了@State外都是组件的必传属性。如果设置了下面2种情况也可以不传
-// 1、可选属性：通过类型控制，例如 let title: String?
-// 2、默认属性：let title = "xxxx"
-MyView(title: 'xx', subtitle: 'xxx', isOn: true)
-```
-
-#### 最佳实践
+#### 数据通讯最佳实践
 
 业务数据（相当于 Store）
 
@@ -983,7 +1304,7 @@ struct Draft: View {
 }
 ```
 
-#### @Observable
+#### @Observable最佳实践
 
 Class 是引用类型，可以直接修改数据，但是如果希望触发视图更新显示新数据，就必须借用 @Observable
 
@@ -1071,7 +1392,7 @@ final class ModelData {
 
 ```
 
-### 预设
+### 内置预设
 
 尺寸预设，设置通过 font 可以设置字体大小
 
@@ -1341,6 +1662,7 @@ struct TabExamples: View {
     @State private var selection = "home"
     var body: some View {
         TabView(selection: $selection) {
+          	// value是点击后赋值给selection的
             Tab("首页", systemImage: "house", value: "home") { 
               ContentUnavailableView("首页", systemImage: "house.fill") 
             }
@@ -1350,7 +1672,12 @@ struct TabExamples: View {
             Tab("设置", systemImage: "gear", value: "settings") { 
               ContentUnavailableView("设置", systemImage: "gearshape.fill") 
             }
-        }.frame(minHeight: 300)
+        }
+      	.frame(minHeight: 300)
+      	// 根据平台自动切换表现，IOS在底部，IPad在顶部，MacOS在左侧
+      	.tabViewStyle(.sidebarAdaptable) 
+      	// onScrollDown是向下固定收起，向上展开
+        .tabBarMinimizeBehavior(.onScrollDown)
     }
 }
 ```
@@ -1471,8 +1798,6 @@ Section {
   Text("Section 为 List 和 Form 提供语义分区。") 
 }
 ```
-
-（原图未随仓库提供：`image-20260928155758269.png`）
 
 ### 条件编译
 

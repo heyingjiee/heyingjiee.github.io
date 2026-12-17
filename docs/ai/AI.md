@@ -26,179 +26,34 @@ stu.get("name", "")
 stu.get("name") or ""
 ```
 
-
-
-### 包管理、版本管理
-
-* **pip + venv**
-
-  pip 是官方的包安装器，随 python 编译器一起安装，用来安装三方包。但是 pip 只能安装纯 Python 包、Wheel 包（其他语言的包可以编译成 Wheel文件）
-
-  venv 是创建虚拟环境的工具 `pip install venv` 安装
-  
-  ```shell
-  python -m venv .venv # -m 从环境变量中找到 venv 工具，在项目下创建.venv 目录 , 注意这个目录很大，不要提到git上
-
-  一般 python 项目使用 `requirements.txt`  ，但是它不是官方标准，只是用来记录项目的依赖包名称和版本号的文本文件
-
-  ```shell
-  # 根据 requirements.txt 安装项目依赖
-  pip install -r requirements.txt
-  
-  # 导出（requirements.txt不是官方规范，pip无法区分项目的边界，所以需要在根目录执行，他会导出所有子目录中的 python 包依赖）
-pip freeze > requirements.txt
-  ```
-
-* **uv**
-
-  自身支持包管理、虚拟环境
-
-  * pyproject.toml   记录依赖信息
-  * uv.lock      记录具体的安装版本
-
-  ```shell
-  pip install uv # 安装uv
-  
-  uv init [项目名] # 自动创建 pyproject.toml、.python-version
-  
-  cd [项目名]
-  uv sync # 激活环境、安装依赖
-  ```
-
-  安装依赖
-
-  ```
-  uv add <包名> # 安装包
-  uv add --dev <包名> # 安装到开发依赖
-  uv remove <包名> # 移除包
-  ```
-
-  安装项目配置文件的依赖
-
-  ```python
-  # pyproject.toml 文件
-  # 生产依赖
-  dependencies = [
-      "openai>=1.0",
-      "rich>=13.0",
-      "prompt_toolkit>=3.0",
-      "python-dotenv>=1.0",
-  ]
-  # 开发依赖
-  [dependency-groups]
-  dev = [
-      "pytest>=9.0.3",
-  ]
-  # 可选依赖
-  [project.optional-dependencies]
-  litellm = ["litellm>=1.60.0,<2.0.0"]
-  
-  
-  uv sync # 激活环境，安装生产、开发依赖，默认不安装可选依赖
-  uv sync --extra litellm      # 必须，只装 litellm
-  uv sync --all-extras         # 全部装
-  
-  ```
-
-  脚本
-
-  ```python
-  uv run <命令> # 根据pyproject.toml指定的python版本，运行命令
-  # 案例：
-  # pyproject.toml 可以指定脚本
-  # [project.scripts]
-  # start = "evolve.cli:app"
-  # uv run start 启动脚本
-  ```
-
-* **conda**
-
-  跨语言的包管理器（支持安装非Python包，例如：编译好的二进制文件）、环境管理工具
-
-  安装 conda
-
-  ```shell
-  1、清华镜像站 https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/ 有所有版本
-  
-  2、安装 
-  ## 下载并执行安装脚本 -b是批量安装，默认都选择yes
-  curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh && bash Miniconda3-latest-MacOSX-arm64.sh -b
-  
-  ## 在zsh中添加环境变量
-  ~/miniconda3/bin/conda init zsh
-  
-  ## 刷新环境变量
-  source ～/.zshrc
-  
-  3、验证是否安装成功
-  ## 输出版本
-  conda --version 
-  ## 终端会多一个（base），这是 conda 创建的默认虚拟环境名
-  (base) xxx@yyy ~ %
-  ```
-
-  安装依赖包
-
-  ```shell
-  conda install -c conda-forge pynini # -c 指定源conda-forge，pynini是包名
-  ```
-
-  创建环境，在环境中可以安装独立的python版本
-
-  ```shell
-  # 创建独立的虚拟环境，-n 指定环境名为 enva，环境中需要安装python3.11
-  conda create -n enva python=3.11
-  
-  # 激活环境 。补充删除环境命令 conda env remove -n enva
-  conda activate enva # 终端多一个(enva)前缀
-  ```
-
-
-补充：
-
-```shell
-# 我的项目
-|- evolve
-			|- __init__.py
-			|- __main__.py
-			|- cli.py  # app函数
-|- pyproject.toml
-
-##### uv脚本启动 #####
-# pyproject.toml 
-[project.scripts]
-start = "evolve.cli:app" # 配置一个启动脚本，格式 模块:函数
-# 脚本启动（项目目录下）
-uv run start # 如果提示没有脚本，就 uv sync 同步下
-# 注意脚本启动入口是 __init__.py，需要引入模块 from evolve import cli
-
-
-##### python模块启动 #####
-# 必须有__main__.py ，它是模块启动入口
-
-# 项目根目录启动
-python -m evolve 
-# 如果需要全局任意目录下启动
-pip install -e . # 把项目符号链接到全局Python模块下（site-packages），-e就是符号链接，否则默认是拷贝，如果项目改动全局不会跟随变化。 目录下会生成 xxx.egg-info/，请添加到git忽略文件 `*.egg-info/`
-python -m evolve   # 任意目录启动
-```
-
-pycharm调试uv脚本
-
-选script 后面是启动的py文件，我这个项目是个 CLI 工具传入子命令 agent
-
-![image-20260608013739465](https://hedaodao-1256075778.cos.ap-beijing.myqcloud.com/Essay/20260608013739ecXfOH.png)
-
 ### 模块化
 
-包：目录下有 ` __init__.py `  就被识别为包，一个包可包含多个模块（每个文件就是一个模块）
+#### 基本概念
 
+包含 `__init__.py` 文件的目录，被识别为一个包 
+
+包可包含多个 python 文件（每个文件是一个模块）
+
+```text
+项目根目录/
+├── help/
+│   ├── __init__.py     # 包入口
+│   └── ...
+├── my_package/
+│   ├── __init__.py     # 包入口
+│   └── utils.py
+├── main.py             # 项目入口
+└── pyproject.toml
 ```
-my_project/
-├── main.py
-└── my_package/
-    ├── __init__.py 
-    └── utils.py  (里面有 def hello(): ...)
+
+```python
+# main.py  
+def main():
+    print("Hello from cc-learn!")
+
+# 项目入口一般都是直接运行，所以这样写
+if __name__ == "__main__":
+  	main()
 ```
 
 模块导出:
@@ -224,17 +79,7 @@ else:
   print('模块引入触发')
 ```
 
-```python
-# main.py  
-def main():
-    print("Hello from cc-learn!")
-
-# 项目入口一般都是直接运行，所以这样写
-if __name__ == "__main__":
-  	main()
-```
-
-包导出：
+包导出：指定把内部模块的哪些内容暴露出去
 
 ```python
 # 1、__init__.py  可以为空，仅作为包的标识
@@ -247,38 +92,323 @@ from .utils import add # 导入包下希望暴露的成员
 __all__ = ['add'] 
 ```
 
-导入很灵活:
+导入：
 
 ```python
-# 导入整个模块
-import math
-print(math.sqrt(16)) 
 
-# 导入整个模块起别名
-import pandas as pd
-df = pd.DataFrame() 
-
-# 只导入确定成员
-from math import sqrt, pi
-sqrt(156)
-
-# 导入所有成员，不推荐容易造成同名冲突
-from 模块名 import *
-```
-
-包：前面import导入的是模块，但是其实 import 也支持导入包
-
-```python
-# 在包外，希望导入包内的模块
-from my_package.utils import hello
-utils()
-
+# 导入模块
 from my_package import utils
 utils.hello()
 
-# 在包内，使用相对路径
+# 导入模块内部的
+from my_package.utils import hello
+hello()
+
+# 如果在同一个包内，使用相对路径
 from .utils import hello
 ```
+
+#### 项目入口与命令
+
+##### 包入口
+
+`__main.py__` 是包的运行入口
+
+```text
+项目根目录/
+├── my_pacakge/
+│   ├── __init__.py     # 包入口
+│   ├── __main__.py     # 模块入口
+│   └── cli.py          # 定义 app 函数
+├── main.py
+└── pyproject.toml
+```
+
+不用代码中引入的功能，通过可以直接运行包逻辑
+
+```shell
+python -m my_package # Python会去包下找 __main.py__ 执行
+```
+
+```python
+# __main.py__
+
+from .cli import app
+
+if __name__ == "__main__":  # 判断是-m执行
+	app()
+
+```
+##### 命令
+
+uv 项目 `pyproject.toml` 中配置 （不需要 `__main.py__`）
+
+```toml
+[project.scripts]
+start = "evolve.cli:app"
+```
+
+```shell
+uv sync
+uv run start # 
+```
+
+#### 调试uv脚本
+
+**PyCharm 调试 uv 脚本：** 解释器选择项目 `.venv` 中的 Python，工作目录选择项目根目录。可以选择 Script path 指向实际入口文件，并传入 CLI 子命令 `agent`；若通过 `__main__.py` 使用相对导入，更适合选择 Module name 填 `evolve`，而非直接运行该文件。[PyCharm 运行配置说明](https://www.jetbrains.com/help/pycharm/run-debug-configuration-python.html)
+
+![image-20260608013739465](https://hedaodao-1256075778.cos.ap-beijing.myqcloud.com/Essay/20260608013739ecXfOH.png)
+
+
+### 包管理、版本管理
+
+先区分三个概念：**Python 版本管理**（使用哪个解释器）、**环境管理**（隔离不同项目）、**包管理**（安装依赖）。它们不是同一件事，也不一定由同一个工具完成。
+
+另外有两套不同的包生态：
+
+- **PyPI / Python 包索引**：pip、uv 使用的生态，主要分发 wheel（`.whl`）和源码分发包（sdist）。也可以使用私有索引、Git 地址和本地项目。
+- **Conda channels**：conda 使用的生态，例如 `conda-forge`，可以管理 Python、原生库、编译器、命令行工具等。Conda 包与 wheel 格式不同，不能直接互换。
+
+两个生态中包含的包不完全一致，使用**Pixi** 可以安装两个生态的包
+
+#### pip + venv
+
+**pip 负责安装 Python 包，venv 负责隔离环境；不能切换 Python 解释器版本。**
+
+- pip 是 Python 生态的标准包安装工具，通常随 Python 发行版提供。可以安装纯 Python 包、包含 C/C++/Rust 扩展的 wheel；没有兼容 wheel 时，可能需要从源码构建，并自行准备编译器和原生依赖。[pip 安装说明](https://pip.pypa.io/en/stable/cli/pip_install/)
+- venv 是 Python 标准库，不需要 `pip install venv`
+- `python -m venv` 中的 `-m` 表示：由当前 Python 按模块搜索路径查找并运行 `venv` 模块，而不是从 PATH 查找一个叫 venv 的命令。[venv 官方文档](https://docs.python.org/3/library/venv.html)
+
+```shell
+# macOS / Linux；若系统只有 python3 命令，用 python3 执行此步
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Windows PowerShell 的激活方式：
+# .venv\Scripts\Activate.ps1
+
+# 用 python -m pip 可明确绑定当前解释器，避免 pip 与 python 指向不同环境
+python -m pip install httpx
+python -m pip install -r requirements.txt
+python -m pip uninstall httpx
+python -m pip list
+python -m pip check                  # 检查已安装包的依赖一致性
+python -m pip freeze > requirements.txt
+
+deactivate                          # 退出当前虚拟环境
+```
+
+`requirements.txt` 是 **pip 官方文档定义的需求文件格式**，但不是通用的项目元数据标准；文件名也不必固定为 requirements.txt。现代项目元数据通常放在 `pyproject.toml` 中，pip 也能通过 `python -m pip install .` 安装项目及其声明的依赖。[需求文件格式](https://pip.pypa.io/en/stable/reference/requirements-file-format/)
+
+**`pip freeze` 导出的是当前解释器环境中已安装的包，不会扫描当前目录或子目录，也不会分析源码中真正用到了哪些包。** 默认还会省略部分引导工具。即使在项目根目录执行，如果用错环境，也会导出无关依赖；它是环境快照，不等于完整锁文件。[pip freeze 说明](https://pip.pypa.io/en/stable/cli/pip_freeze/)
+
+补充：新版 pip 已提供实验性的 `pip lock`，默认生成 `pylock.toml`，但官方仅保证适用于生成时的 Python 版本和平台，不能简单等同于 uv / Pixi 的跨平台锁定工作流。[pip lock 说明](https://pip.pypa.io/en/stable/cli/pip_lock/)
+
+#### uv
+
+**Python 的包管理 + 项目管理 + 虚拟环境 + Python 版本管理工具。** 可以近似理解为 Python 的 pnpm，再加上一部分解释器版本管理能力，但它并不是 Conda 包管理器。[uv 官方文档](https://docs.astral.sh/uv/)
+
+| 文件 / 目录 | 作用 | 前端类比 |
+| --- | --- | --- |
+| `pyproject.toml` | 项目元数据、Python 版本约束、直接依赖、开发依赖等 | `package.json`，但字段不完全对应 |
+| `uv.lock` | 解析后的依赖图、具体版本与分发信息 | `pnpm-lock.yaml` |
+| `.python-version` | 本地使用的 Python 版本偏好 / 固定值 | `.nvmrc` 一类文件 |
+| `.venv/` | 项目隔离环境，包含解释器入口及安装的包 | 不完全等同于 `node_modules/` |
+
+**初始化与常用命令：**
+
+```shell
+# macOS：已安装 Homebrew 时可用；也可按官网使用独立安装器
+brew install uv
+# 另一种安装方式：python3 -m pip install uv
+
+uv python install 3.12               # 安装 Python 解释器
+uv init myproject --python 3.12
+cd myproject
+uv python pin 3.12                   # 在已有项目中设置 .python-version
+
+uv add httpx                        # 写入依赖、更新锁文件并安装
+uv add --dev pytest                  # 加入 dev 依赖组
+uv remove httpx                     # 移除依赖并更新环境
+uv sync                             # 创建 / 同步 .venv，不会激活当前 shell
+uv run python main.py               # 自动准备项目环境后运行
+uv run pytest
+uv sync --locked                    # 不允许更新锁文件；不匹配时失败，适合 CI
+```
+
+`requires-python` 是项目支持的 Python 版本范围，`.python-version` 是本地解释器选择；二者应兼容。uv 不会修改系统 Python。通常直接使用 `uv run`，无需手动激活；若希望当前终端直接使用项目的 `python`，再执行 `source .venv/bin/activate`。
+
+**依赖分组示例（pyproject.toml）：**
+
+```toml
+[project]
+name = "myproject"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.0",
+    "rich>=13.0",
+    "prompt_toolkit>=3.0",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.optional-dependencies]
+litellm = ["litellm>=1.60.0,<2.0.0"]
+```
+
+```shell
+uv sync                             # 默认安装项目依赖 + dev；不安装 extras
+uv sync --no-dev                    # 不安装 dev（如有其他默认组，仍按配置处理）
+uv sync --extra litellm              # 在默认依赖基础上额外安装 litellm，不是只装它
+uv sync --all-extras                 # 安装所有 extras；互斥的 extras 不能同时选
+```
+
+默认行为可通过 `tool.uv.default-groups` 修改。`uv sync` 默认精确同步，可能移除不在本次选定依赖集合中的包，因此不要依赖手工安装后未声明的包。[锁定、分组与同步说明](https://docs.astral.sh/uv/concepts/projects/sync/)
+
+**`uv add` 与 `uv pip install` 不同：**
+
+- `uv add`：项目级管理，更新 `pyproject.toml`、`uv.lock` 和环境，日常项目开发优先使用。
+- `uv pip install`：类似 pip，直接操作目标环境，不会自动更新项目依赖声明与 `uv.lock`。适合兼容既有 pip 工作流，不宜在 uv 项目中代替 `uv add`。
+
+#### conda
+
+**跨语言包管理器 + 环境管理工具。** Python 本身也是可安装的 Conda 包，因此每个环境可以拥有独立 Python 版本；环境还可以包含原生库和 CLI 工具，不只是 Python 的 site-packages。
+
+Conda 是工具，Miniconda 是包含 Conda 的精简安装发行版，Anaconda Distribution 则预装了更多包；`conda-forge` 是社区维护的包 channel，不是另一个环境管理器。
+
+**安装示例（仅适用于 macOS Apple Silicon）：**
+
+```shell
+# 也可从 https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/ 选择安装包
+# Intel Mac / Linux / Windows 需要选择对应平台的安装包，下载后按官方说明校验
+curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh
+bash Miniconda3-latest-MacOSX-arm64.sh -b
+
+# 默认安装路径为 ~/miniconda3；若安装时改过路径，按实际路径调整
+~/miniconda3/bin/conda init zsh
+source ~/.zshrc
+conda --version
+```
+
+`conda init zsh` 初始化 shell 集成，不只是添加 PATH。`base` 是安装自带的基础环境，是否自动激活取决于配置；项目依赖建议装进单独环境，不要全部堆在 base 中。
+
+**环境与依赖：**
+
+```shell
+conda create -n enva -c conda-forge python=3.12
+conda activate enva
+conda install -c conda-forge pynini  # -c 指定 channel，包需支持当前平台
+conda list
+conda env list
+conda deactivate
+conda env remove -n enva             # 退出该环境后再删除
+```
+
+**导出与恢复：**
+
+```shell
+# 导出当前环境；包含具体依赖，可能带有平台相关内容和本机 prefix
+conda env export > environment.yml
+
+# 主要保留显式安装的 Conda 需求，更利于跨平台迁移；不是完整锁定
+# pip / uv pip 安装的依赖需另行检查、记录，不能假定此命令包含它们
+conda env export --from-history > environment.yml
+
+# 在另一台机器创建环境；名称来自文件，也可用 -n 覆盖
+conda env create -f environment.yml
+```
+
+上面两种导出方式择一使用，不要无意覆盖所需文件。普通 `environment.yml` 是环境描述，不等同于跨平台精确锁文件；Conda 另有 explicit 导出，新版也有 `conda export`，严格锁定可按项目需求使用 conda-lock 或 Pixi。[环境管理与导出说明](https://docs.conda.io/projects/conda/en/stable/user-guide/tasks/manage-environments.html)
+
+**与 pip / uv 混用的边界：**
+
+```shell
+conda activate enva
+uv pip install httpx                 # 在 Conda 环境里安装 PyPI 包，不是 Conda 包
+```
+
+`uv pip` 会优先检查已激活的 venv，再检查已激活的 Conda 环境，因此不要同时激活多层环境。[uv 环境查找规则](https://docs.astral.sh/uv/pip/environments/)
+
+Conda 与 pip / uv 并不共享完整的依赖锁定。若必须混用，先用 Conda 安装能满足的依赖，再补充 PyPI 包，避免反复覆盖同名包；后续若需要大幅修改 Conda 依赖，优先重建环境。[Conda 混用建议](https://docs.conda.io/projects/conda/en/stable/user-guide/tasks/manage-environments.html#using-pip-in-an-environment)
+
+#### Pixi
+
+**基于 Conda 生态的项目级包管理与环境管理工具，同时支持 PyPI 包。** 不需要先安装 Conda；其 PyPI 部分使用 uv 的底层能力，但 Pixi 自己负责项目与环境管理，不等于简单拼接 `conda install` 和 `uv pip install`。[Pixi 与 uv 的关系](https://pixi.prefix.dev/latest/switching_from/uv/)
+
+- `pixi.toml`：声明 channels、目标平台、Conda / PyPI 依赖和任务；也支持在 `pyproject.toml` 中配置 Pixi。
+- `pixi.lock`：统一记录 Conda 与 PyPI 依赖，支持为声明的多个目标平台分别解析并存入同一个锁文件。
+- `.pixi/`：默认存放项目环境等生成内容，不应提交 Git。
+- Python 是普通 Conda 依赖；原生库、编译器和其他语言工具也可一起管理。
+
+**基本使用：** 安装方式见 [Pixi 安装文档](https://pixi.prefix.dev/latest/installation/)，`--locked` 的行为见 [pixi install 文档](https://pixi.prefix.dev/latest/reference/cli/pixi/install/)。
+
+```shell
+# macOS：已安装 Homebrew 时可用；其他方式参考 Pixi 官网
+brew install pixi
+
+pixi init myproject
+cd myproject
+pixi add python=3.12
+pixi add numpy                      # 默认安装 Conda channel 中的包
+pixi add --pypi httpx                # 显式安装 PyPI 包
+pixi remove numpy
+pixi remove --pypi httpx
+pixi install                        # 按项目配置 / 锁文件准备环境
+pixi install --locked               # 不允许锁文件过期或被更新，适合 CI
+pixi run python main.py              # 在项目环境中运行，无需先激活 shell
+pixi shell                          # 如有需要，进入项目环境；exit 退出
+```
+
+**pixi.toml 示例：**
+
+```toml
+[workspace]
+name = "myproject"
+version = "0.1.0"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64", "win-64"]
+
+[dependencies]
+python = "3.12.*"
+numpy = "*"
+
+[pypi-dependencies]
+httpx = "*"
+
+[tasks]
+start = "python main.py"
+```
+
+使用 `pixi run start` 运行任务，这种任务写法比 Python 的入口点更像 `package.json` 中的 scripts。只声明实际需要且依赖支持的平台；跨平台锁定不等于同一二进制文件通用，也不会安装显卡驱动或隔离操作系统内核。[Pixi 入门与任务说明](https://pixi.prefix.dev/latest/first_workspace/)
+
+尽量用 `pixi add` / `pixi add --pypi` 管理依赖，不要再用 pip、uv、conda 直接修改 `.pixi` 内的同一环境，以免绕过清单和锁文件。
+
+#### 方案对比与选型
+
+| 对比项 | pip + venv | conda | uv | Pixi |
+| --- | --- | --- | --- | --- |
+| 核心定位 | Python 包安装 + 轻量环境隔离 | 跨语言包与环境管理 | Python 项目、包、环境与版本管理 | Conda + PyPI 的项目级统一管理 |
+| Python 版本 | 另行安装解释器，再用其创建 venv | 每个环境可指定 Python 包版本 | `uv python install / pin` | `pixi add python=3.12`，Python 也是依赖 |
+| PyPI 包 | 原生支持 | 常通过环境中的 pip 补充 | 原生支持 | `pixi add --pypi` |
+| Conda 包 | 不支持 | 原生支持 | 不支持 | 原生支持 |
+| 原生库 / 非 Python 工具 | wheel 可携带部分库；额外依赖自行准备 | 支持 channel 提供的包 | 与 Python wheel 边界类似，额外依赖自行准备 | 支持 channel 提供的包 |
+| 依赖声明 | 常用 `requirements.txt`；项目元数据可用 `pyproject.toml` | 常用 `environment.yml` | `pyproject.toml` | `pixi.toml` 或 `pyproject.toml` |
+| 锁定与复现 | freeze 是快照；新版有实验性 `pip lock` | 普通 YAML 不是精确锁；可配 explicit / conda-lock | `uv.lock`，支持跨平台解析 | `pixi.lock`，覆盖声明平台上的 Conda + PyPI 依赖 |
+| 默认环境位置 | 常用项目内 `.venv/` | 常用安装目录下的命名环境，也支持指定路径 | 项目 `.venv/` | 项目 `.pixi/envs/` |
+| 运行方式 | 激活后 `python main.py`，或直接指定环境解释器 | 激活后运行，或 `conda run` | `uv run python main.py` | `pixi run python main.py` / 任务名 |
+| 适合场景 | 基础学习、已有 requirements 工作流 | 已有 Conda 项目、依赖复杂的科研环境 | 新建普通 Python / API / CLI / AI 应用 | 同时需要 Conda、PyPI、原生工具链与项目锁定 |
+
+以上是基于工具职责的选型建议，不是“AI 项目必须用 Conda”：
+
+- **新建普通 Python 项目，默认优先 uv**，不要为了管理包额外叠加 Conda。
+- **已有项目按现有清单和锁文件运行**，不要为了换工具无必要地迁移。
+- **明确需要 Conda 包，又希望拥有类似 pnpm 的项目声明、锁文件与任务管理，优先考虑 Pixi。**
+- 四种方案都不是操作系统级容器；Python ABI、目标平台、系统驱动等仍可能影响运行，不能把锁文件理解成任意机器都能无条件复现。
+
+Git 管理原则：提交依赖声明和项目锁文件（如 `uv.lock`、`pixi.lock`），不提交生成环境（`.venv/`、`.pixi/`、`__pycache__/` 等）；还应避免把凭据或本机绝对路径写入配置后提交。
 
 ### 基础语法
 
@@ -3606,3 +3736,286 @@ langchain文档
 https://docs.langchain.com/oss/python/langchain/models
 
 工作流怎么编排？ "Agent 怎么协同？
+
+## LLM 职业方向
+
+### 职责方向
+
+#### LLM训练 (LLM Trainer)
+
+* 职责：从零开始或在海量数据上训练全新的基座模型。这是技术门槛最高、计算成本最大的方向，通常由顶尖科技公司或研究机构的算法团队负责
+
+- 关键技术：分布式训练框架（如 DeepSpeed）、PyTorch、海量数据处理、模型架构设计
+
+
+
+#### LLM微调 (LLM Fine-tuning)
+
+- 职责：在已有的预训练模型基础上，使用特定领域的数据（如法律、医疗、金融）进行二次训练，使其更专业化。这是目前企业应用大模型的主流方向。
+
+- 关键技术：参数高效微调技术（PEFT），如 LoRA、QLoRA，以及 TRL (Transformer Reinforcement Learning) 等
+
+  
+
+#### LLM应用开发 (LLM Application Develope)
+
+- 职责：不直接改动模型参数，而是将大模型作为一种能力，结合提示工程、外部工具和业务流程，构建上层应用。这是目前需求量最大、最贴近业务的岗位
+- 关键技术：
+  - 提示词工程：设计高效的提示词，如思维链（CoT）、少样本学习（Few-shot）
+  - 检索增强生成 (RAG)：通过连接向量数据库，让模型能够利用私有知识回答问题
+  - 智能体 (Agent)：让模型能够调用外部工具（如搜索引擎、API、计算器）来完成复杂任务
+  - 应用框架：使用 LangChain、LlamaIndex 等框架进行快速开发和流程编排
+
+
+
+#### LLM部署 (LLMOps / Deployment)
+
+- 职责：负责将训练或微调好的模型高效、稳定地部署到生产环境，并保障其持续运行
+- 关键技术：
+
+​		模型量化：使用 GGUF、GPTQ、AWQ 等技术降低模型精度，以减少内存占用和提升推理速度。
+
+​		推理优化：利用 TensorRT、ONNX、vLLM 等工具加速模型推理。
+
+​		服务部署：使用 Docker、Kubernetes 等进行容器化部署和扩缩容管理。
+
+​		模型监控：监控模型的性能、延迟、成本以及输出质量。
+
+
+
+#### LLM模型推理加速
+
+- TensorRT, SGLang, vLLM 推理引擎/框架 ， Triton 推理服务器解决并发请求、资源分配和API接口问题
+
+| **工具名称** | **核心定位**    | **开发者**  | **关键特点**                                                 |
+| ------------ | --------------- | ----------- | ------------------------------------------------------------ |
+| vLLM         | 通用推理框架    | UC Berkeley | 易用性之王。通过 PagedAttention 技术解决显存碎片问题，开箱即用，生态最成熟，适合大多数通用场景。 |
+| SGLang       | 结构化/编排框架 | UC Berkeley | 复杂任务专家。擅长处理多轮对话（RadixAttention）和结构化输出（JSON/XML）。引入了 DSL（领域特定语言）来优化控制流。 |
+| TensorRT-LLM | 极致性能引擎    | NVIDIA      | 性能怪兽。专为 NVIDIA GPU 深度优化，通过算子融合和量化（FP8/INT8）压榨硬件极限，但编译和部署流程较复杂。 |
+| Triton       | 推理服务器      | NVIDIA      | 全能管家。它不直接负责模型计算内核，而是负责管理请求队列、动态批处理和模型版本控制。它可以作为 TensorRT-LLM 的“外壳”对外提供服务。 |
+
+- 量化、剪枝、动态 shape、算子融合优化方法
+- 分布式推理常用加速方法
+
+
+
+### 部分术语
+
+* Post Pretrain (后预训练 / 持续预训练)
+
+  在基础模型（Base Model）完成大规模通用语料预训练后，使用特定领域（如医疗、法律、代码）或特定质量的数据继续进行预训练
+
+- 蒸馏 (Distillation / Knowledge Distillation)
+
+  让一个大模型（教师模型，Teacher）教一个小模型（学生模型，Student）。在保持较高性能的前提下，大幅减小模型体积，降低推理成本，便于部署在手机或边缘设备上
+
+- SFT (Supervised Fine-Tuning, 有监督微调)
+
+  使用高质量的“问题 - 答案”对（指令数据）对预训练模型进行微调
+
+- ML（**Machine Learning**） 机器学习
+
+- 强化学习 (RL, Reinforcement Learning) & RM (Reward Model, 奖励模型)
+
+​		RM (奖励模型)：这是一个专门训练出来的模型，用来给大模型的回答“打分”。它模仿人类的偏好（比如喜欢有用、诚实、无害的回答）。
+
+​		RL (强化学习)：利用 RM 的打分作为奖励信号，通过强化学习算法（如 PPO）进一步优化大模型。
+
+​		目的：解决 SFT 无法处理的复杂偏好对齐问题，让模型更符合人类价值观（RLHF: RL from Human Feedback）
+
+- DPO (Direct Preference Optimization, 直接偏好优化) vs PPO (Proximal Policy Optimization)
+
+​		PPO：传统的强化学习算法。需要训练一个额外的奖励模型（RM），过程复杂、显存占用高、训练不稳定。
+
+​		DPO：一种新兴的替代方案。它不需要单独训练奖励模型，而是通过数学推导，直接用人类偏好数据（好回答 vs 坏回答）来优化策略模型。
+
+​		对比：DPO 更稳定、更省显存、更容易复现，目前已成为微调的主流选择；PPO 则是经典但沉重的方法。
+
+
+
+- 混合精度 (Mixed Precision)
+
+  在训练或推理时，同时使用 FP16（半精度）或 BF16 进行计算，而用 FP32（单精度）存储主权重以累积梯度。可以大幅减少显存占用，提高计算吞吐量（Tensor Core 对低精度计算优化极好），同时保持模型精度不损失。
+
+- 量化加速 (Quantization)
+
+  把模型权重从“高精度浮点数”压缩成“低精度整数”。模型体积变小，显存占用减半，数据传输更快，生成速度直接翻倍。
+
+- KV Cache 管理 (Key-Value Cache Management)
+
+  在生成文本时，为了避免重复计算之前的 Token，模型会缓存每一层的 Key 和 Value 矩阵。但是，随着生成长度增加，KV Cache 会占满显存，导致无法继续生成或并发度下降。可以通过 PagedAttention (vLLM 核心技术，像操作系统内存分页一样管理 KV)、KV Cache Eviction (淘汰不重要的缓存)、Multi-Query Attention (MQA) 等提高长上下文推理效率，增加并发请求数（Throughput）
+
+- 推理调度 (Inference Scheduling)
+
+  在服务器端，如何高效地安排多个用户的推理请求。核心技术：
+
+  * Continuous Batching (连续批处理)：一旦某个请求生成结束，立即插入新请求，不用等整个批次完成
+  * Prefill/Decode 分离：将预处理（输入）和解码（生成）阶段分开调度，优化 GPU 利用率。
+
+​	目的：最大化 GPU 利用率，降低首字延迟（TTFT），提高每秒/token 输出速度。代表框架：vLLM, TGI。
+
+- 算子优化 (如 FlashAttention)：
+
+​		原理：重写底层的数学计算代码，利用 GPU 的特殊硬件特性。
+
+​		效果：纯粹的算力压榨，让计算本身更快。
+
+
+
+### 知名模型
+
+- PaLM (Pathways Language Model)
+  - 来源：Google。
+  - 特点：基于 Pathways 系统架构，强调高效训练超大模型。后续演变为 PaLM 2 和 Gemini 系列。它以强大的多语言能力和逻辑推理著称，是 Google 早期对抗 GPT-3/4 的主力。
+
+
+
+- GLM (Generalized Language Model)
+  - 来源：清华大学 & 智谱 AI (Zhipu AI)。
+  - 特点：采用独特的 Prefix LM 架构（自回归 + 自编码混合）。不同于 GPT 的纯单向注意力，GLM 在预训练时对部分掩码进行双向填充。
+  - 系列：GLM-1, GLM-Edge, ChatGLM 系列（如 ChatGLM2/3/4），以中文能力强、显存效率高（适合消费级显卡部署）闻名。
+
+
+
+- LLaMA (Large Language Model Meta AI)
+  - 来源：Meta (Facebook)。
+  - 特点：开源界的“基石”。LLaMA 系列（1, 2, 3, 3.1, 3.2）证明了仅使用公开可用数据也能训练出顶级模型。
+  - 影响：由于其开放的权重（Open Weights），引发了全球范围内的微调生态爆发（如 Alpaca, Vicuna 等无数衍生模型）。目前 LLaMA 3 是开源模型的性能标杆之一。
+
+
+
+-  Bert 
+
+
+
+## Hugging Face
+
+hugging face 是知名的大模型托管平台
+
+以 [distilbert/distilbert-base-uncased-finetuned-sst-2-english](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) 仓库为例子，看下一个大模型项目中到底包含啥
+
+### 项目结构
+
+```markdown
+# 模型配置
+|-config.json # 记录模型长啥样（几层、几维）
+
+# 模型参数权重
+|-model.safetensors 	# hugging face 主推的格式，更安全/更快的权重格式（推荐用这个）
+|-pytorch_model.bin 	# PyTorch 版本
+|-rust_model.ot 			# Rust 版本
+|-tf_model.h5 				# TensorFlow 版本
+|-onnx/ 							# ONNX 推理版本（跨语言部署用）
+
+# 分词器相关配置
+|-tokenizer_config.json # 分词器配置参数
+|-vocab.txt # 词汇表
+
+# 其他不重要文件
+|-.gitattributes
+|-README.md
+|-map.jpeg
+```
+
+### 使用模型
+
+使用 python 提供的 transforms 包，里面提供了一系列工具来读取这些参数信息、配置信息，创建一个真正可以运行模型推理的程序
+
+```python
+from transformers import AutoModel, AutoTokenizer
+
+# 下载 -> 解析config.json -> 根据配置构建模型 -> 加载权重参数
+model = AutoModel.from_pretrained("distilbert-base-uncased-finetuned-sst-2-english")
+
+# 加载分词器配置 -> 创建分词器
+tokenizer = AutoTokenizer.from_pretrained("distilbert-base-uncased-finetuned-sst-2-english")
+
+# 分词器把自然语言处理为张量（ 其实是 3 步： 句子 -> 拆成token -> 数字序列 -> 张量 input IDs）
+inputs = tokenizer("I love this!", return_tensors="pt")
+
+# 输入到模型中。 outputs是模型处理的张量数据
+outputs = model(**inputs)
+```
+
+运行就能看到下载了一系列的配置文件
+
+transformers 内部维护了一个注册表，AutoModel、AutoTokenizer 这两个工具会自动根据模型名自动匹配对应的工具。你也可以自己指定
+
+```python
+from transformers import BertModel, BertTokenizer
+
+model = BertModel.from_pretrained("bert-base-cased")
+tokenizer = BertTokenizer.from_pretrained("bert-base-cased")
+inputs = tokenizer("I love this!", return_tensors="pt")
+```
+
+**模型参数权重**
+
+大模型训练后的参数权重，这是大模型的核心，一般会提供支持多种工具的形式
+
+**分词器配置 （tokenizer）**
+
+模型只能处理数字，这个分词器配置告诉 transforms 工具库咋配置分词器。 模型训练时使用分词器 A 转化 token，然后根据词汇表（vocabulary）把 token 映射为数字，传递给模型进行训练。所以我们在调用模型时也需要使用相同的 tokenizer、vocabulary 才行正常使用模型
+
+```json
+// tokenizer_config.json
+
+{
+  "tokenizer_class": "BertTokenizerFast" // 模型分词器
+  // ...
+}
+
+// vocab.txt
+[PAD]
+[unused0]
+[unused1]
+[unused2]
+[unused3]
+[unused4]
+...
+```
+
+### 编解码
+
+所有的LLM 本质都是概率运算，只能数字输入、数字输出。所以需要把自然语言安装一定的规则转为数字（编码），把数字转化为自然语言（解码）
+
+每个大模型使用的方式可能不同，部署大模型使用的编解码的分词器、词汇表必须与训练时的一致
+
+编码
+
+```python
+from transformers import AutoTokenizer
+import torch
+
+tokenizer = AutoTokenizer.from_pretrained("bert-base-cased")
+
+sequence = "Using a Transformer network is simple"
+
+# 分词
+tokens = tokenizer.tokenize(sequence) # 基于子词的分词器
+print(tokens) # ['Using', 'a', 'transform', '##er', 'network', 'is', 'simple']
+
+# 查词汇表（vocab.txt）映射为数字
+ids = tokenizer.convert_tokens_to_ids(tokens) #
+print(ids) # [7993, 170, 11303, 1200, 2443, 1110, 3014]
+
+# 转化为张量。模型接受2维数组，所以这里多了一层[ids]
+input_ids = torch.tensor([ids])
+print(input_ids) # [[ 1045, 1005, 2310, 2042, 3403, 2005, 1037, 17662, 12172, 2607, 2026, 2878, 2166, 1012]]
+
+# 输入模型
+output = model(input_ids)
+print(output.logits) # [[-2.7276, 2.8789]]
+```
+
+解码
+
+```python
+decoded_string = tokenizer.decode([7993, 170, 11303, 1200, 2443, 1110, 3014])
+print(decoded_string) # 'Using a Transformer network is simple'
+```
+
+
+
+
+
